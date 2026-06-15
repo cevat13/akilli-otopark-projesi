@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akıllı Otopark Yönetim Sistemi</title>
+
+  <!-- Google Fonts: Endüstriyel / Teknik hissiyat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ================================================
+       TEMA DEĞİŞKENLERİ
+       Endüstriyel / Scifi Otopark Kontrol Paneli
+    ================================================ */
+    :root {
+      --bg-deep:      #080c10;
+      --bg-panel:     #0d1117;
+      --bg-card:      #111820;
+      --bg-card-alt:  #141d26;
+      --border:       #1e3045;
+      --border-glow:  #1a6fa8;
+
+      --accent-blue:  #0ea5e9;
+      --accent-cyan:  #22d3ee;
+      --accent-green: #22c55e;
+      --accent-red:   #ef4444;
+      --accent-amber: #f59e0b;
+
+      --text-primary:   #e2eaf2;
+      --text-secondary: #6b8aab;
+      --text-dim:       #3a5068;
+
+      --font-mono:  'Share Tech Mono', monospace;
+      --font-main:  'Exo 2', sans-serif;
+
+      --spot-empty:  #22c55e;
+      --spot-full:   #ef4444;
+      --spot-empty-bg: rgba(34, 197, 94, 0.08);
+      --spot-full-bg:  rgba(239, 68, 68, 0.12);
+
+      --glow-green: 0 0 12px rgba(34, 197, 94, 0.4);
+      --glow-red:   0 0 12px rgba(239, 68, 68, 0.4);
+      --glow-blue:  0 0 20px rgba(14, 165, 233, 0.3);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-main);
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Arka plan ızgara deseni */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(14, 165, 233, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(14, 165, 233, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ================================================
+       HEADER
+    ================================================ */
+    header {
+      position: relative;
+      z-index: 10;
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(14,165,233,0.05) 0%, transparent 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .logo-icon {
+      width: 48px; height: 48px;
+      border: 2px solid var(--accent-blue);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      box-shadow: var(--glow-blue);
+    }
+
+    .header-title h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+    }
+
+    .header-title p {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.08em;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    /* Sistem durumu göstergesi */
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 100px;
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+    }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: var(--glow-green);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    .status-dot.hata {
+      background: var(--accent-red);
+      box-shadow: var(--glow-red);
+      animation: none;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    .clock {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--accent-cyan);
+      letter-spacing: 0.1em;
+    }
+
+    /* ================================================
+       ANA İÇERİK
+    ================================================ */
+    main {
+      position: relative;
+      z-index: 1;
+      padding: 28px 32px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* ================================================
+       ÖZET KARTLARI (Üst Satır)
+    ================================================ */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s;
+    }
+
+    .summary-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent-blue);
+    }
+
+    .summary-card.yesil::before { background: var(--accent-green); }
+    .summary-card.kirmizi::before { background: var(--accent-red); }
+    .summary-card.amber::before { background: var(--accent-amber); }
+
+    .card-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .card-value {
+      font-size: 2.4rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text-primary);
+    }
+
+    .card-value.yesil { color: var(--accent-green); }
+    .card-value.kirmizi { color: var(--accent-red); }
+    .card-value.amber { color: var(--accent-amber); }
+    .card-value.mavi { color: var(--accent-cyan); }
+
+    .card-unit {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    /* ================================================
+       DOLULUK ÇUBUĞU
+    ================================================ */
+    .occupancy-bar-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 28px;
+    }
+
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .bar-title {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .bar-pct {
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      color: var(--accent-cyan);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-deep);
+      border-radius: 100px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 100px;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+      transition: width 0.8s ease, background 0.4s;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.5);
+    }
+
+    .progress-fill.dolu {
+      background: linear-gradient(90deg, var(--accent-amber), var(--accent-red));
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+    }
+
+    /* ================================================
+       ANA PANEL: PARK YERLERİ + GRAFİK
+    ================================================ */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ================================================
+       PARK YERLERİ HARİTASI
+    ================================================ */
+    .spots-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px;
+    }
+
+    .panel-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .panel-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Araç yolu / koridor */
+    .parking-map {
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      position: relative;
+    }
+
+    /* Ortadaki yol çizgisi */
+    .parking-map::before {
+      content: '⬆ GİRİŞ';
+      position: absolute;
+      bottom: -1px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--accent-amber);
+      letter-spacing: 0.08em;
+      background: var(--bg-deep);
+      padding: 0 8px;
+    }
+
+    .parking-spot {
+      aspect-ratio: 1;
+      border-radius: 6px;
+      border: 1px solid;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: default;
+      transition: all 0.4s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .parking-spot.bos {
+      background: var(--spot-empty-bg);
+      border-color: var(--spot-empty);
+      box-shadow: var(--glow-green);
+    }
+
+    .parking-spot.dolu {
+      background: var(--spot-full-bg);
+      border-color: var(--spot-full);
+      box-shadow: var(--glow-red);
+    }
+
+    /* Araç ikonu (doluysa) */
+    .parking-spot.dolu::before {
+      content: '🚗';
+      font-size: 1.4rem;
+    }
+
+    .parking-spot.bos::before {
+      content: '';
+    }
+
+    .spot-id {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.05em;
+    }
+
+    .parking-spot.bos .spot-id { color: var(--accent-green); }
+    .parking-spot.dolu .spot-id { color: var(--accent-red); }
+
+    .spot-status {
+      font-family: var(--font-mono);
+      font-size: 0.55rem;
+      letter-spacing: 0.04em;
+    }
+
+    .parking-spot.bos .spot-status { color: rgba(34,197,94,0.6); }
+    .parking-spot.dolu .spot-status { color: rgba(239,68,68,0.6); }
+
+    /* Animasyon: yeni doluluk değişiminde */
+    @keyframes spot-change {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    .spot-changing { animation: spot-change 0.5s ease; }
+
+    /* ================================================
+       LEGEND
+    ================================================ */
+    .legend {
+      display: flex;
+      gap: 20px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 2px;
+      border: 1px solid;
+    }
+
+    .legend-dot.bos   { background: var(--spot-empty-bg); border-color: var(--spot-empty); }
+    .legend-dot.dolu  { background: var(--spot-full-bg);  border-color: var(--spot-full);  }
+
+    /* ================================================
+       GRAFİK PANELİ
+    ================================================ */
+    .chart-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-container {
+      flex: 1;
+      min-height: 200px;
+      position: relative;
+      margin-top: 12px;
+    }
+
+    canvas#dolulukGrafik {
+      width: 100% !important;
+      max-height: 260px;
+    }
+
+    /* ================================================
+       LOG PANELİ (Son olaylar)
+    ================================================ */
+    .log-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px;
+    }
+
+    .log-entries {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      line-height: 1.8;
+      max-height: 120px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .log-entry { display: flex; gap: 10px; }
+    .log-time  { color: var(--accent-cyan); min-width: 70px; }
+    .log-msg   { color: var(--text-secondary); }
+    .log-msg.ok   { color: var(--accent-green); }
+    .log-msg.warn { color: var(--accent-amber); }
+    .log-msg.err  { color: var(--accent-red); }
+
+    /* ================================================
+       BAĞLANTI HATASI OVERLAY
+    ================================================ */
+    #hataOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 12, 16, 0.85);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #hataOverlay.goster { display: flex; }
+
+    .hata-box {
+      background: var(--bg-card);
+      border: 1px solid var(--accent-red);
+      border-radius: 12px;
+      padding: 36px 40px;
+      text-align: center;
+      max-width: 400px;
+      box-shadow: 0 0 40px rgba(239,68,68,0.2);
+    }
+
+    .hata-icon { font-size: 2.5rem; margin-bottom: 16px; }
+    .hata-baslik {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--accent-red);
+      margin-bottom: 10px;
+    }
+
+    .hata-mesaj {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* ================================================
+       FOOTER
+    ================================================ */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 16px 32px;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ================================================
+     BAĞLANTI HATASI OVERLAY
+================================================ -->
+<div id="hataOverlay">
+  <div class="hata-box">
+    <div class="hata-icon">⚠️</div>
+    <div class="hata-baslik">Backend'e Bağlanılamıyor</div>
+    <div class="hata-mesaj">
+      Flask sunucusunun çalıştığından emin olun:<br><br>
+      <strong>cd backend && python app.py</strong><br><br>
+      Otomatik olarak yeniden deneniyor...
+    </div>
+  </div>
+</div>
+
+<!-- ================================================
+     HEADER
+================================================ -->
+<header>
+  <div class="header-left">
+    <div class="logo-icon">🅿</div>
+    <div class="header-title">
+      <h1>AKILLI OTOPARK YÖNETİM SİSTEMİ</h1>
+      <p>IOT &amp; BULUT TABANLI GERÇEK ZAMANLI İZLEME · OTP-ISTANBUL-001</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusMetin">BAĞLANIYOR...</span>
+    </div>
+    <div class="clock" id="saat">--:--:--</div>
+  </div>
+</header>
+
+<!-- ================================================
+     ANA İÇERİK
+================================================ -->
+<main>
+
+  <!-- Özet Kartları -->
+  <div class="summary-grid">
+    <div class="summary-card yesil">
+      <div class="card-label">BOŞ YER</div>
+      <div class="card-value yesil" id="bosYer">--</div>
+      <div class="card-unit">MEVCUT</div>
+    </div>
+    <div class="summary-card kirmizi">
+      <div class="card-label">DOLU YER</div>
+      <div class="card-value kirmizi" id="doluYer">--</div>
+      <div class="card-unit">ARAÇ VAR</div>
+    </div>
+    <div class="summary-card">
+      <div class="card-label">TOPLAM KAPASİTE</div>
+      <div class="card-value mavi" id="toplamKapasite">--</div>
+      <div class="card-unit">PARK YERİ</div>
+    </div>
+    <div class="summary-card amber">
+      <div class="card-label">DOLULUK ORANI</div>
+      <div class="card-value amber" id="dolulukOrani">--%</div>
+      <div class="card-unit">ANLIKTARR</div>
+    </div>
+  </div>
+
+  <!-- Doluluk Çubuğu -->
+  <div class="occupancy-bar-section">
+    <div class="bar-header">
+      <div class="bar-title">📊 GENEL DOLULUK DURUMU</div>
+      <div class="bar-pct" id="barPct">--%</div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <!-- Park Haritası + Grafik -->
+  <div class="main-grid">
+
+    <!-- Park Yerleri Haritası -->
+    <div class="spots-panel">
+      <div class="panel-title">🅿 PARK YERİ DURUMU</div>
+      <div class="parking-map" id="parkMap">
+        <!-- JavaScript ile doldurulur -->
+      </div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot bos"></div>
+          <span>BOŞ YER</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot dolu"></div>
+          <span>DOLU YER (ARAÇ VAR)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grafik Paneli -->
+    <div class="chart-panel">
+      <div class="panel-title">📈 DOLULUK GEÇMİŞİ</div>
+      <div class="chart-container">
+        <canvas id="dolulukGrafik"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Log Paneli -->
+  <div class="log-panel">
+    <div class="panel-title">📋 SİSTEM GÜNLÜĞÜ</div>
+    <div class="log-entries" id="logPanel">
+      <div class="log-entry">
+        <span class="log-time">--:--:--</span>
+        <span class="log-msg">Sistem başlatılıyor...</span>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ================================================
+     FOOTER
+================================================ -->
+<footer>
+  AKILLI OTOPARK SİSTEMİ · AWS IOT CORE + DYNAMODB + MQTT ·
+  3522 BULUT BİLİŞİM DERSİ - PROJE 7
+</footer>
+
+<!-- Chart.js: Grafik çizmek için -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+<script>
+// ================================================
+//   DASHBOARD JAVASCRIPT
+//   API'yi sorgular, park yeri haritasını günceller
+// ================================================
+
+// Backend API adresi (Flask sunucusu)
+const API_URL = 'http://localhost:5000';
+const GUNCELLEME_MS = 5000; // 5 saniyede bir güncelle
+
+// Önceki park durumu (değişim tespiti için)
+let oncekiDurumlar = {};
+let grafik = null;
+
+
+// ================================================
+//   SAAT
+// ================================================
+function saatiGuncelle() {
+  const simdi = new Date();
+  document.getElementById('saat').textContent =
+    simdi.toLocaleTimeString('tr-TR');
+}
+setInterval(saatiGuncelle, 1000);
+saatiGuncelle();
+
+
+// ================================================
+//   LOG PANELİ
+// ================================================
+function log(mesaj, tip = 'normal') {
+  const panel = document.getElementById('logPanel');
+  const simdi = new Date().toLocaleTimeString('tr-TR');
+
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `
+    <span class="log-time">${simdi}</span>
+    <span class="log-msg ${tip}">${mesaj}</span>
+  `;
+
+  panel.insertBefore(entry, panel.firstChild);
+
+  // Fazla log birikirse sil
+  while (panel.children.length > 15) {
+    panel.removeChild(panel.lastChild);
+  }
+}
+
+
+// ================================================
+//   PARK YERİ HARİTASI
+// ================================================
+function parkHaritasiOlustur(parkYerleri) {
+  const map = document.getElementById('parkMap');
+  map.innerHTML = '';
+
+  const spotIdler = Object.keys(parkYerleri).sort();
+
+  spotIdler.forEach(spotId => {
+    const dolu = parkYerleri[spotId];
+    const degisti = oncekiDurumlar[spotId] !== undefined &&
+                    oncekiDurumlar[spotId] !== dolu;
+
+    const div = document.createElement('div');
+    div.className = `parking-spot ${dolu ? 'dolu' : 'bos'}${degisti ? ' spot-changing' : ''}`;
+    div.id = `spot-${spotId}`;
+
+    div.innerHTML = `
+      <span class="spot-id">${spotId}</span>
+      <span class="spot-status">${dolu ? 'DOLU' : 'BOŞ'}</span>
+    `;
+
+    // Animasyonu temizle
+    if (degisti) {
+      setTimeout(() => div.classList.remove('spot-changing'), 600);
+    }
+
+    map.appendChild(div);
+  });
+}
+
+
+// ================================================
+//   ÖZET KARTLARI GÜNCELLE
+// ================================================
+function ozetGuncelle(veri) {
+  document.getElementById('bosYer').textContent = veri.bos_sayi;
+  document.getElementById('doluYer').textContent = veri.dolu_sayi;
+  document.getElementById('toplamKapasite').textContent = veri.toplam;
+  document.getElementById('dolulukOrani').textContent = `%${veri.doluluk_orani}`;
+
+  // Doluluk çubuğu
+  const pct = veri.doluluk_orani;
+  const fill = document.getElementById('progressFill');
+  fill.style.width = `${pct}%`;
+  fill.classList.toggle('dolu', pct >= 70);
+
+  document.getElementById('barPct').textContent = `%${pct}`;
+}
+
+
+// ================================================
+//   GRAFİK: Chart.js ile Doluluk Geçmişi
+// ================================================
+async function grafikiGuncelle() {
+  try {
+    const yanit = await fetch(`${API_URL}/api/gecmis`);
+    if (!yanit.ok) return;
+
+    const veri = await yanit.json();
+    if (!veri.basarili || !veri.veriler.length) return;
+
+    const etiketler = veri.veriler.map(v => {
+      const d = new Date(v.timestamp);
+      return d.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    });
+
+    const doluluklar = veri.veriler.map(v => v.doluluk_orani);
+
+    const ctx = document.getElementById('dolulukGrafik');
+
+    if (!grafik) {
+      grafik = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: etiketler,
+          datasets: [{
+            label: 'Doluluk Oranı (%)',
+            data: doluluklar,
+            borderColor: '#0ea5e9',
+            backgroundColor: 'rgba(14,165,233,0.08)',
+            borderWidth: 2,
+            pointRadius: 3,
+            pointBackgroundColor: '#0ea5e9',
+            tension: 0.4,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 500 },
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              ticks: {
+                color: '#3a5068',
+                font: { family: 'Share Tech Mono', size: 9 },
+                maxTicksLimit: 6
+              },
+              grid: { color: 'rgba(30,48,69,0.5)' }
+            },
+            y: {
+              min: 0, max: 100,
+              ticks: {
+                color: '#3a5068',
+                font: { family: 'Share Tech Mono', size: 10 },
+                callback: v => `%${v}`
+              },
+              grid: { color: 'rgba(30,48,69,0.5)' }
+            }
+          }
+        }
+      });
+    } else {
+      grafik.data.labels = etiketler;
+      grafik.data.datasets[0].data = doluluklar;
+      grafik.update('none');
+    }
+
+  } catch (e) {
+    // Grafik güncellemesi başarısız → sessizce devam et
+  }
+}
+
+
+// ================================================
+//   ANA VERİ GÜNCELLEME (5 saniyede bir)
+// ================================================
+async function verileriGuncelle() {
+  try {
+    const yanit = await fetch(`${API_URL}/api/durum`);
+
+    if (!yanit.ok) {
+      throw new Error(`HTTP ${yanit.status}`);
+    }
+
+    const veri = await yanit.json();
+
+    if (!veri.basarili) {
+      log(veri.mesaj || 'Veri alınamadı', 'warn');
+      return;
+    }
+
+    // Bağlantı OK
+    document.getElementById('hataOverlay').classList.remove('goster');
+    document.getElementById('statusDot').classList.remove('hata');
+    document.getElementById('statusMetin').textContent = 'CANLI · BAĞLI';
+
+    // Park haritasını güncelle
+    parkHaritasiOlustur(veri.park_yerleri);
+
+    // Değişim varsa logla
+    let degisen = 0;
+    Object.entries(veri.park_yerleri).forEach(([id, dolu]) => {
+      if (oncekiDurumlar[id] !== undefined && oncekiDurumlar[id] !== dolu) {
+        log(`${id}: ${dolu ? '🔴 DOLU' : '🟢 BOŞ'} durumuna geçti`, dolu ? 'err' : 'ok');
+        degisen++;
+      }
+    });
+
+    if (degisen === 0 && Object.keys(oncekiDurumlar).length > 0) {
+      // log(`Veri güncellendi (değişim yok)`, 'normal'); // gürültü azaltmak için kapatıldı
+    } else if (Object.keys(oncekiDurumlar).length === 0) {
+      log(`İlk veri alındı. ${veri.bos_sayi} boş, ${veri.dolu_sayi} dolu.`, 'ok');
+    }
+
+    // Önceki durumu kaydet
+    oncekiDurumlar = { ...veri.park_yerleri };
+
+    // Özet kartları güncelle
+    ozetGuncelle(veri);
+
+    // Timestamp güncelle
+    const ts = new Date(veri.timestamp);
+    document.getElementById('statusMetin').textContent =
+      `CANLI · ${ts.toLocaleTimeString('tr-TR')} UTC`;
+
+  } catch (hata) {
+    // Bağlantı hatası
+    document.getElementById('statusDot').classList.add('hata');
+    document.getElementById('statusMetin').textContent = 'BAĞLANTI YOK';
+    document.getElementById('hataOverlay').classList.add('goster');
+    log(`API Hatası: ${hata.message}`, 'err');
+  }
+}
+
+
+// ================================================
+//   BAŞLAT
+// ================================================
+log('Dashboard başlatıldı', 'ok');
+log('Backend API bağlantısı kuruluyor...', 'normal');
+
+// İlk yükleme
+verileriGuncelle();
+grafikiGuncelle();
+
+// Periyodik güncelleme
+setInterval(verileriGuncelle, GUNCELLEME_MS);
+setInterval(grafikiGuncelle, GUNCELLEME_MS * 3); // Grafik 15 sn'de bir
+
+</script>
+</body>
+</html>
