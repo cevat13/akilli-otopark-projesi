@@ -1,0 +1,50 @@
+# ============================================================
+# .gitignore - GIT'E YÜKLENMEYECEK DOSYALAR
+# ÖNEMLİ: Sertifikalar ve şifreler asla Git'e gitmemeli!
+# ============================================================
+
+# AWS Sertifikaları (ÇOK ÖNEMLİ - asla commit etme!)
+sensor/certs/
+*.pem
+*.crt
+*.key
+
+# Çevre değişkenleri (şifreler burada)
+.env
+backend/.env
+
+# Python önbellek dosyaları
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# IDE dosyaları
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Lambda ZIP dosyası (büyük olabilir)
+lambda/*.zip
+
+# Log dosyaları
+*.log
+
+KURULUM_REHBERI.docx
