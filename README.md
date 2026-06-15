@@ -1,140 +1,54 @@
-# 🅿 Akıllı Otopark Yönetim Sistemi
-### 3522 Bulut Bilişim Dersi — Proje 7: IoT ve Akıllı Şehir Uygulaması
+# Akıllı Otopark Yönetim Sistemi
+3522 Bulut Bilişim Dersi - Proje 7: IoT ve Akıllı Şehir Uygulaması
 
----
+## Proje Hakkında
 
-## 📌 Proje Özeti
+Bir otoparkta her park yerine yerleştirilmiş HC-SR04 ultrasonik sensörlerin davranışını simüle eden, verileri MQTT protokolü ile AWS IoT Core'a ileten ve web arayüzünde gerçek zamanlı gösteren bir sistemdir.
 
-Bu proje, bir otoparkta park yerlerinin doluluk durumunu **gerçek zamanlı** olarak izleyen
-IoT tabanlı bir bulut uygulamasıdır.
+## Mimari
 
-- **HC-SR04** ultrasonik sensör davranışı simüle edilir
-- Veriler **MQTT protokolü** ile **AWS IoT Core**'a iletilir
-- **AWS Lambda** fonksiyonu verileri **DynamoDB**'ye yazar
-- **Flask (Python)** backend API'yi sunar
-- **Web Dashboard** gerçek zamanlı doluluk durumunu gösterir
-
----
-
-## 🏗 Mimari
+Sensör simülatörü MQTT üzerinden AWS IoT Core'a veri gönderir. IoT Core kuralı bu veriyi Lambda fonksiyonuna yönlendirir. Lambda veriyi DynamoDB'ye kaydeder. Flask backend DynamoDB'den okuyarak web dashboard'a sunar.
 
 ```
-[Sensör Simülatörü]
-   sensor_simulator.py
-         │
-         │ MQTT (TLS, port 8883)
-         ▼
-[AWS IoT Core]
-   MQTT Broker
-         │
-         │ IoT Rule (SQL: SELECT * FROM 'otopark/doluluk')
-         ▼
-[AWS Lambda]
-   lambda_function.py
-         │
-         │ boto3 (AWS SDK)
-         ▼
-[AWS DynamoDB]
-   OtoparkVerileri tablosu
-         │
-         │ boto3 (AWS SDK)
-         ▼
-[Flask Backend]           [Web Dashboard]
-   backend/app.py   ◄──   frontend/index.html
-   GET /api/durum          (Polling: 5 sn)
-   GET /api/gecmis
+sensor_simulator.py → AWS IoT Core → Lambda → DynamoDB → Flask API → index.html
 ```
 
----
-
-## 📁 Proje Yapısı
+## Proje Yapısı
 
 ```
-smart-parking/
 ├── sensor/
-│   ├── sensor_simulator.py   # HC-SR04 sensör simülatörü
-│   ├── requirements.txt      # paho-mqtt
-│   └── certs/                # AWS IoT sertifikaları (GIT'e YÜKLEME!)
-│       ├── AmazonRootCA1.pem
-│       ├── certificate.pem.crt
-│       └── private.pem.key
+│   ├── sensor_simulator.py
+│   └── certs/
 ├── lambda/
-│   └── lambda_function.py    # AWS Lambda fonksiyonu
+│   └── lambda_function.py
 ├── backend/
-│   ├── app.py                # Flask REST API
-│   ├── requirements.txt      # flask, boto3, python-dotenv
-│   └── .env.example          # Çevre değişkenleri şablonu
-├── frontend/
-│   └── index.html            # Web dashboard
-└── README.md
+│   ├── app.py
+│   └── .env.example
+└── frontend/
+    └── index.html
 ```
 
----
+## Çalıştırma
 
-## ⚙️ Kurulum ve Çalıştırma
-
-### 1. Sensör Simülatörü
-
-```bash
+Sensör:
+```
 cd sensor
-pip install -r requirements.txt
-
-# sensor_simulator.py içinde ENDPOINT'i doldurun
-# certs/ klasörüne AWS sertifikalarını kopyalayın
-
+pip install paho-mqtt
 python sensor_simulator.py
 ```
 
-### 2. Backend API
-
-```bash
+Backend:
+```
 cd backend
-pip install -r requirements.txt
-cp .env.example .env
-# .env dosyasını AWS bilgilerinizle doldurun
-
+pip install flask boto3 python-dotenv flask-cors
 python app.py
 ```
 
-### 3. Dashboard
+Dashboard: http://localhost:5000
 
-Tarayıcıda açın: `http://localhost:5000`
+## Teknolojiler
 
----
-
-## 🔧 Kullanılan Teknolojiler
-
-| Katman | Teknoloji |
-|--------|-----------|
-| Dil | Python 3.x |
-| IoT Protokol | MQTT (paho-mqtt) |
-| Bulut | AWS IoT Core, Lambda, DynamoDB |
-| Backend | Flask |
-| Frontend | HTML5, CSS3, Chart.js |
-| Sensör | HC-SR04 (simüle) |
-
----
-
-## 📊 API Endpoint'leri
-
-| Endpoint | Açıklama |
-|----------|----------|
-| `GET /` | Web dashboard |
-| `GET /api/durum` | Güncel park durumu |
-| `GET /api/gecmis` | Son 20 kayıt |
-| `GET /api/saglik` | API sağlık kontrolü |
-
----
-
-## ⚠️ Güvenlik Notu
-
-`certs/` klasörü ve `.env` dosyası **GİT'E YÜKLENMEMELİDİR**.
-`.gitignore` dosyasına eklenmiştir.
-
----
-
-## 👤 Proje Bilgisi
-
-- **Ders**: 3522 Bulut Bilişim
-- **Proje**: 7 - IoT ve Akıllı Şehir Uygulaması
-- **Konu**: Akıllı Otopark Doluluk Sensörü
+- Python, Flask
+- MQTT (paho-mqtt)
+- AWS IoT Core, Lambda, DynamoDB
+- HTML5, Chart.js
